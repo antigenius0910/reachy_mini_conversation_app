@@ -72,6 +72,15 @@ reachy-mini-conversation-app = "reachy_mini_conversation_app.main:main"
 
 [tool.uv]
 exclude-newer = "7 days"
+# numba 0.63 / llvmlite 0.46 ship Apple-Silicon-only macOS wheels; there is no Intel-macOS
+# (x86_64) wheel, so installing there falls back to compiling llvmlite from source, which
+# needs an LLVM toolchain and fails. numba 0.62.1 / llvmlite 0.45.1 are the last releases
+# with an Intel-macOS wheel. librosa only requires numba>=0.51, so nothing downstream breaks.
+#
+# The marker keeps this scoped to Intel macOS ONLY. Every other platform -- Apple Silicon,
+# Linux x86_64, Linux aarch64 (Raspberry Pi), Windows -- still resolves numba 0.63.1 exactly
+# as before, which matters because 0.63 is the first release with CPython 3.14 wheels.
+constraint-dependencies = ["numba<0.63; sys_platform == 'darwin' and platform_machine == 'x86_64'"]
 
 [tool.uv.exclude-newer-package]
 "reachy-mini" = false

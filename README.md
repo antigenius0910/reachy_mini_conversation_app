@@ -108,6 +108,52 @@ Some wheels (like PyTorch) are large and require compatible CUDA or CPU builds�
 
 </details>
 
+### Platform support
+
+The project targets Python **3.10+**. Core install and vision extras are not available
+everywhere, because a few dependencies publish wheels only for some platforms.
+
+| Platform | Core install | Vision extras (`local_vision`, `yolo_vision`, `all_vision`) |
+|---|---|---|
+| Linux x86_64 | ✅ | ✅ |
+| Linux aarch64 — incl. Raspberry Pi OS 64-bit / Debian 13 | ✅ | ✅ |
+| macOS Apple Silicon (arm64) | ✅ | ✅ |
+| macOS Intel (x86_64) | ✅ &nbsp;*(see 1)* | ❌ &nbsp;*(see 2)* |
+| Windows x86_64 | ✅ | ✅ |
+| Linux armv7l — 32-bit Raspberry Pi OS | ❌ &nbsp;*(see 3)* | ❌ |
+
+**1. Intel macOS pins `numba<0.63`.** numba 0.63 / llvmlite 0.46 made their macOS wheels
+Apple-Silicon-only. Without a matching wheel the install tries to compile llvmlite from
+source, which needs an LLVM toolchain and fails. `[tool.uv] constraint-dependencies` pins
+`numba<0.63` **on Intel macOS only** (numba 0.62.1 / llvmlite 0.45.1, the last releases with
+an Intel wheel). Every other platform is unaffected and still resolves numba 0.63.x.
+numba, llvmlite and librosa are all transitive (`fastrtc` → `librosa` → `numba` → `llvmlite`);
+no application code imports them.
+
+> The constraint is a **uv** feature. `pip install -e .` ignores it and will pull numba 0.63
+> on Intel macOS. Either use `uv sync`, or run `pip install -e . "numba<0.63"`.
+
+> Because numba 0.62.x has no CPython 3.14 wheels, Intel macOS is effectively capped at
+> **Python 3.13**. Other platforms can use 3.14.
+
+**2. PyTorch has no Intel-macOS wheel** at any recent version — 2.10 and later are
+Apple-Silicon-only. The vision extras therefore cannot be installed on an Intel Mac. Run with
+`--no-camera`, or use the realtime backend's own `camera` tool. One test
+(`test_initialize_camera_and_vision_propagates_local_vision_init_failures`) fails on Intel
+macOS purely because `torch` is absent.
+
+**3. 32-bit Raspberry Pi OS (armv7l) is not supported** — numba, llvmlite and PyTorch publish
+no armv7l wheels at any version. Use the 64-bit (aarch64) image.
+
+### Requirements for `uv`
+
+Use **uv 0.8 or newer**. This repo's `pyproject.toml` uses a relative dependency-cooldown
+(`exclude-newer = "7 days"`) and its `uv.lock` is lockfile `revision = 3`; both need a modern
+uv. Older versions (e.g. 0.7.18) cannot parse the cooldown, silently resolve against *no*
+cutoff, and rewrite the lockfile in the older `revision = 2` format — turning a routine
+`uv sync` into a multi-thousand-line spurious `uv.lock` diff. Check with `uv --version`;
+upgrade with `uv self update`, or run a pinned version ad hoc via `uvx uv@latest sync --frozen`.
+
 ### Optional dependency groups
 
 | Extra | Purpose | Notes |

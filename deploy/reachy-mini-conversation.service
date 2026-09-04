@@ -1,0 +1,24 @@
+[Unit]
+Description=Reachy Mini conversation app
+Requires=reachy-mini-daemon.service
+After=reachy-mini-daemon.service
+# Retry forever rather than hitting the default start-rate limit and staying dead.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/home/yen/repo/reachy_mini_conversation_app-main
+Environment=GST_PLUGIN_PATH=/opt/gst-plugins-rs/lib/aarch64-linux-gnu
+Environment=PYTHONUNBUFFERED=1
+# The daemon needs ~25s to home the motors; starting before its API answers
+# just burns a restart cycle.
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 90); do curl -sf -m 2 http://127.0.0.1:8000/ >/dev/null 2>&1 && exit 0; sleep 2; done; exit 1'
+ExecStart=/home/yen/repo/reachy_mini_conversation_app-main/.venv/bin/reachy-mini-conversation-app --ui
+TimeoutStartSec=300
+# on-failure, not always: "go to sleep" exits 0 and must stay asleep, while a
+# crash or a not-yet-connected network exits non-zero and should come back.
+Restart=on-failure
+RestartSec=10s
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,23 @@
+[Unit]
+Description=Reachy Mini daemon (motors, media server)
+# The daemon opens the USB speaker/mic through PipeWire, so it must not start first.
+Wants=pipewire.service wireplumber.service pipewire-pulse.service
+After=pipewire.service wireplumber.service pipewire-pulse.service
+# Never let systemd give up on the robot: without this, five quick failures
+# (robot USB not enumerated yet) would leave it dead until someone intervenes.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/home/yen/repo/reachy_mini_conversation_app-main
+# webrtcsink lives here; the daemon's media pipeline refuses to build without it
+# and the app then fails with a misleading "Connection refused".
+Environment=GST_PLUGIN_PATH=/opt/gst-plugins-rs/lib/aarch64-linux-gnu
+Environment=MALLOC_ARENA_MAX=2
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/yen/repo/reachy_mini_conversation_app-main/.venv/bin/reachy-mini-daemon --log-level INFO
+Restart=always
+RestartSec=5s
+
+[Install]
+WantedBy=default.target

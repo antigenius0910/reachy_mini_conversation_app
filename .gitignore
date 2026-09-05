@@ -40,6 +40,7 @@ coverage.xml
 
 # AI tooling
 .claude/
+memory-bank/
 
 # Security
 *.key
